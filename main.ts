@@ -64,10 +64,36 @@ function checkCleanSpacing(text: string): void {
   }
 }
 
+// A control or invisible format character would survive the length and
+// spacing checks but render as nothing (or as a replacement glyph) in the
+// judge's reader, so the text on screen would no longer be the text that
+// was scored. Reject them outright: C0/C1 controls, DEL, and the common
+// invisible formatters (zero-width space/joiners, directional marks,
+// line/paragraph separators, BOM, soft hyphen).
+function checkNoControlChars(text: string): void {
+  for (const ch of text) {
+    const cp = ch.codePointAt(0) as number;
+    const invisible =
+      cp < 0x20 ||
+      (cp >= 0x7f && cp <= 0x9f) ||
+      cp === 0x00ad ||
+      (cp >= 0x200b && cp <= 0x200f) ||
+      cp === 0x2028 ||
+      cp === 0x2029 ||
+      cp === 0xfeff;
+    if (invisible) {
+      throw new Error(
+        `story must not contain control or invisible characters, found U+${cp.toString(16).toUpperCase().padStart(4, "0")}`,
+      );
+    }
+  }
+}
+
 function validateStory(text: string): number {
   const length = checkLength(text);
   checkNotBlank(text);
   checkCleanSpacing(text);
+  checkNoControlChars(text);
   return length;
 }
 
